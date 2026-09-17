@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "../../context/CartContext";
 import { formatCOP } from "../../lib/format";
+import { ShoppingCart, Plus, Minus, Trash2, User, MessageCircle, CheckCircle } from "lucide-react";
 
 export default function CartPage() {
   const {
@@ -17,6 +18,11 @@ export default function CartPage() {
   const [customerName, setCustomerName] = useState("");
   const [selectedContact, setSelectedContact] = useState("julian");
   const [loading, setLoading] = useState(false);
+
+  const CONTACTS = [
+    { id: "julian", name: "Julián", phone: "573192572657" },
+    { id: "angie", name: "Angie", phone: "573115630074" }
+  ];
 
   async function enviarPedido() {
     if (!customerName || !customerName.trim()) {
@@ -32,7 +38,8 @@ export default function CartPage() {
     setLoading(true);
 
     try {
-      const phone = selectedContact === "julian" ? "573192572657" : "573115630074";
+      const selectedContactData = CONTACTS.find(c => c.id === selectedContact);
+      const phone = selectedContactData ? selectedContactData.phone : "573192572657";
 
       const orderRes = await fetch("/api/orders", {
         method: "POST",
@@ -94,8 +101,12 @@ export default function CartPage() {
   if (cart.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <div className="text-6xl">🛒</div>
-        <h1 className="mt-4 font-display text-3xl font-bold text-white">
+        <div className="flex justify-center">
+          <div className="rounded-full bg-surface-700 p-6">
+            <ShoppingCart className="h-16 w-16 text-gray-600" />
+          </div>
+        </div>
+        <h1 className="mt-6 font-display text-3xl font-bold text-white">
           Tu carrito está vacío
         </h1>
         <p className="mt-2 text-gray-400">
@@ -103,8 +114,9 @@ export default function CartPage() {
         </p>
         <Link
           href="/"
-          className="mt-6 inline-block rounded-xl bg-brand-500 px-8 py-3 font-semibold text-black transition hover:bg-brand-400"
+          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-500 px-8 py-3 font-semibold text-black transition hover:bg-brand-400 hover:shadow-glow"
         >
+          <ShoppingCart className="h-5 w-5" />
           Ir a la tienda
         </Link>
       </div>
@@ -113,15 +125,20 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-      <h1 className="mb-8 font-display text-3xl font-bold text-white">
-        Tu Carrito
-      </h1>
+      <div className="mb-8 flex items-center gap-3">
+        <div className="rounded-full bg-brand-500/10 p-3">
+          <ShoppingCart className="h-6 w-6 text-brand-400" />
+        </div>
+        <h1 className="font-display text-3xl font-bold text-white">
+          Tu Carrito
+        </h1>
+      </div>
 
       <div className="space-y-4">
         {cart.map((item) => (
           <div
             key={item.id}
-            className="flex gap-4 rounded-2xl border border-white/5 bg-surface-700 p-4"
+            className="flex gap-4 rounded-2xl border border-white/5 bg-surface-700 p-4 transition-all duration-300 hover:border-brand-500/30"
           >
             {item.imagen && (
               <img
@@ -145,9 +162,9 @@ export default function CartPage() {
                   onClick={() =>
                     updateQuantity(item.id, item.quantity - 1)
                   }
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-600 text-white transition hover:bg-surface-500"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-600 text-white transition hover:bg-surface-500 hover:scale-110"
                 >
-                  −
+                  <Minus className="h-4 w-4" />
                 </button>
                 <span className="w-8 text-center font-medium">
                   {item.quantity}
@@ -156,9 +173,9 @@ export default function CartPage() {
                   onClick={() =>
                     updateQuantity(item.id, item.quantity + 1)
                   }
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-600 text-white transition hover:bg-surface-500"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-600 text-white transition hover:bg-surface-500 hover:scale-110"
                 >
-                  +
+                  <Plus className="h-4 w-4" />
                 </button>
               </div>
 
@@ -168,8 +185,9 @@ export default function CartPage() {
 
               <button
                 onClick={() => removeFromCart(item.id)}
-                className="text-xs text-red-400 transition hover:text-red-300"
+                className="flex items-center gap-1 text-xs text-red-400 transition hover:text-red-300"
               >
+                <Trash2 className="h-3 w-3" />
                 Eliminar
               </button>
             </div>
@@ -183,38 +201,35 @@ export default function CartPage() {
         </h2>
 
         <div>
-          <input
-            type="text"
-            placeholder="Tu nombre"
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-            className="admin-input w-full"
-          />
+          <div className="relative">
+            <User className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" />
+            <input
+              type="text"
+              placeholder="Tu nombre"
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              className="admin-input w-full pl-10"
+            />
+          </div>
         </div>
 
         <div className="mt-4">
           <p className="mb-3 text-sm font-medium text-gray-300">¿Con quién deseas comunicarte?</p>
           <div className="flex gap-3">
-            <button
-              onClick={() => setSelectedContact("julian")}
-              className={`flex-1 rounded-lg px-4 py-2 font-semibold transition ${
-                selectedContact === "julian"
-                  ? "bg-brand-500 text-black"
-                  : "bg-surface-600 text-white hover:bg-surface-500"
-              }`}
-            >
-              👨 Julián
-            </button>
-            <button
-              onClick={() => setSelectedContact("tatiana")}
-              className={`flex-1 rounded-lg px-4 py-2 font-semibold transition ${
-                selectedContact === "tatiana"
-                  ? "bg-brand-500 text-black"
-                  : "bg-surface-600 text-white hover:bg-surface-500"
-              }`}
-            >
-              👩 Tatiana
-            </button>
+            {CONTACTS.map((contact) => (
+              <button
+                key={contact.id}
+                onClick={() => setSelectedContact(contact.id)}
+                className={`flex-1 flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold transition ${
+                  selectedContact === contact.id
+                    ? "bg-brand-500 text-black"
+                    : "bg-surface-600 text-white hover:bg-surface-500"
+                }`}
+              >
+                <User className="h-4 w-4" />
+                {contact.name}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -229,13 +244,19 @@ export default function CartPage() {
           <button
             onClick={enviarPedido}
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl bg-brand-500 px-8 py-3 font-semibold text-black transition hover:bg-brand-400 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-brand-500 px-8 py-3 font-semibold text-black transition hover:bg-brand-400 hover:shadow-glow disabled:opacity-50"
           >
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
-              <path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.555 4.126 1.528 5.867L0 24l6.335-1.662A11.954 11.954 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/>
-            </svg>
-            {loading ? "Procesando..." : "Pedir por WhatsApp"}
+            {loading ? (
+              <>
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-black border-t-transparent" />
+                Procesando...
+              </>
+            ) : (
+              <>
+                <MessageCircle className="h-5 w-5" />
+                Pedir por WhatsApp
+              </>
+            )}
           </button>
         </div>
       </div>

@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { formatCOP } from "../../lib/format";
+import { ChevronLeft, ChevronRight, X, ZoomIn, ShoppingCart, Plus } from "lucide-react";
 
 export default function ProductCard({ product, onAddToCart }) {
   const [imageIndex, setImageIndex] = useState(0);
   const [isZoomed, setIsZoomed] = useState(false);
+  const [isAdded, setIsAdded] = useState(false);
 
   // Usa imágenes seleccionadas si existen, sino usa todas las imágenes, sino intenta usar imagen sola
   const images = product.imagenes_seleccionadas && product.imagenes_seleccionadas.length > 0
@@ -34,6 +36,12 @@ export default function ProductCard({ product, onAddToCart }) {
     }
   };
 
+  const handleAddToCart = () => {
+    onAddToCart(product);
+    setIsAdded(true);
+    setTimeout(() => setIsAdded(false), 1500);
+  };
+
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/5 bg-surface-700 transition duration-300 hover:border-brand-500/30 hover:shadow-glow">
 
@@ -47,6 +55,22 @@ export default function ProductCard({ product, onAddToCart }) {
               onClick={handleImageClick}
             />
             
+            {/* Badge de promoción */}
+            {product.tiene_promocion && (
+              <div className="absolute top-3 left-3 rounded-full bg-red-500 px-3 py-1 text-xs font-bold text-white shadow-lg">
+                PROMO
+              </div>
+            )}
+
+            {/* Botón de zoom */}
+            <button
+              onClick={handleImageClick}
+              className="absolute top-3 right-3 rounded-full bg-black/50 p-2 text-white opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
+              aria-label="Zoom"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+            
             {/* Carrusel de imágenes si hay más de 1 */}
             {images.length > 1 && (
               <>
@@ -55,9 +79,7 @@ export default function ProductCard({ product, onAddToCart }) {
                   className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-1.5 text-white opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
                   aria-label="Imagen anterior"
                 >
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                  </svg>
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
                 
                 <button
@@ -65,9 +87,7 @@ export default function ProductCard({ product, onAddToCart }) {
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-1.5 text-white opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
                   aria-label="Imagen siguiente"
                 >
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                  <ChevronRight className="h-4 w-4" />
                 </button>
 
                 {/* Puntos indicadores */}
@@ -118,7 +138,7 @@ export default function ProductCard({ product, onAddToCart }) {
           </p>
 
           <button
-            onClick={() => onAddToCart(product)}
+            onClick={handleAddToCart}
             className="mt-3 w-full rounded-xl bg-brand-500 py-2.5 text-sm font-semibold text-black transition hover:bg-brand-400 active:scale-[0.98]"
           >
             Agregar al carrito
@@ -141,9 +161,7 @@ export default function ProductCard({ product, onAddToCart }) {
               className="absolute -top-12 right-0 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
               aria-label="Cerrar zoom"
             >
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X className="h-6 w-6" />
             </button>
 
             {images.length > 1 && (
@@ -153,9 +171,7 @@ export default function ProductCard({ product, onAddToCart }) {
                   className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-3 text-white hover:bg-black/70"
                   aria-label="Imagen anterior"
                 >
-                  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                  </svg>
+                  <ChevronLeft className="h-6 w-6" />
                 </button>
 
                 <button
@@ -163,9 +179,7 @@ export default function ProductCard({ product, onAddToCart }) {
                   className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-3 text-white hover:bg-black/70"
                   aria-label="Imagen siguiente"
                 >
-                  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                  <ChevronRight className="h-6 w-6" />
                 </button>
               </>
             )}

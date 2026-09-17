@@ -8,6 +8,8 @@ export async function GET(req) {
     const marca = searchParams.get("marca");
     const includePending = searchParams.get("include_pending") === "true";
 
+    console.log('API /products called with params:', { categoria, search, marca, includePending });
+
     const supabase = createServerClient();
     let query = supabase
       .from("products")
@@ -32,6 +34,8 @@ export async function GET(req) {
       return Response.json({ error: error.message }, { status: 500 });
     }
 
+    console.log('Products fetched from database:', data?.length || 0, 'items');
+
     let products = data || [];
     if (categoria && categoria !== "all") {
       products = products.filter((product) => product.categoria === categoria);
@@ -41,9 +45,12 @@ export async function GET(req) {
       products = products.filter((product) => product.marca === marca);
     }
 
+    console.log('Products after filtering:', products.length, 'items');
+
     const withStats = searchParams.get("stats") === "true";
 
     if (!withStats || !products?.length) {
+      console.log('Returning products without stats');
       return Response.json({ products });
     }
 
@@ -63,6 +70,7 @@ export async function GET(req) {
       unidades_vendidas: soldMap[p.id] || 0
     }));
 
+    console.log('Returning products with stats');
     return Response.json({ products: productsWithStats });
   } catch (error) {
     console.error("Unexpected error in GET /api/products:", error);

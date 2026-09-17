@@ -148,7 +148,7 @@ export async function POST(req) {
     const { data: existing } = await supabase
       .from("products")
       .select("id, pendiente_imagenes")
-      .eq("nombre", data.nombre)
+      .eq("iherb_url", data.iherb_url || url)
       .maybeSingle();
 
     let result;
