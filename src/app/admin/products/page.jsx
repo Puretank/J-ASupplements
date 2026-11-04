@@ -196,7 +196,7 @@ export default function AdminProductsPage() {
       return;
     }
 
-    if (!confirm(`¿Reimportar ${productsWithUrls.length} productos para actualizar precios? (Se mantendrán las imágenes seleccionadas y categorías)`)) return;
+    if (!confirm(`¿Reimportar ${productsWithUrls.length} productos para actualizar precios? (Solo se actualizarán los precios, sin modificar imágenes ni nombres)`)) return;
 
     setReimporting(true);
     setReimportProgress({ current: 0, total: productsWithUrls.length });
@@ -209,28 +209,9 @@ export default function AdminProductsPage() {
         const res = await fetch("/api/import-product", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: product.iherb_url })
+          body: JSON.stringify({ url: product.iherb_url, priceOnly: true })
         });
         const data = await res.json();
-
-        // Si el producto se importó correctamente, restaurar las imágenes seleccionadas y categoría
-        if (data.product) {
-          const updates = {};
-          if (product.imagenes_seleccionadas) {
-            updates.imagenes_seleccionadas = product.imagenes_seleccionadas;
-          }
-          if (product.categoria) {
-            updates.categoria = product.categoria;
-          }
-
-          if (Object.keys(updates).length > 0) {
-            await fetch(`/api/products/${data.product.id}`, {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(updates)
-            });
-          }
-        }
       } catch (e) {
         console.error(`Error reimporting product ${product.id}:`, e);
       }
@@ -248,7 +229,7 @@ export default function AdminProductsPage() {
       return;
     }
 
-    if (!confirm(`¿Reimportar ${selectedProductsList.length} productos seleccionados para actualizar precios? (Se mantendrán las imágenes seleccionadas y categorías)`)) return;
+    if (!confirm(`¿Reimportar ${selectedProductsList.length} productos seleccionados para actualizar precios? (Solo se actualizarán los precios, sin modificar imágenes ni nombres)`)) return;
 
     setReimporting(true);
     setReimportProgress({ current: 0, total: selectedProductsList.length });
@@ -261,28 +242,9 @@ export default function AdminProductsPage() {
         const res = await fetch("/api/import-product", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: product.iherb_url })
+          body: JSON.stringify({ url: product.iherb_url, priceOnly: true })
         });
         const data = await res.json();
-
-        // Si el producto se importó correctamente, restaurar las imágenes seleccionadas y categoría
-        if (data.product) {
-          const updates = {};
-          if (product.imagenes_seleccionadas) {
-            updates.imagenes_seleccionadas = product.imagenes_seleccionadas;
-          }
-          if (product.categoria) {
-            updates.categoria = product.categoria;
-          }
-
-          if (Object.keys(updates).length > 0) {
-            await fetch(`/api/products/${data.product.id}`, {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(updates)
-            });
-          }
-        }
       } catch (e) {
         console.error(`Error reimporting product ${product.id}:`, e);
       }

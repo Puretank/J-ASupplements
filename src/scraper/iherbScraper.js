@@ -351,7 +351,92 @@ function extractFlavors($) {
   return flavors.size > 0 ? Array.from(flavors) : null;
 }
 
+export async function scrapeIHerbPriceOnly(url) {
+  let browser;
 
+  try {
+    const isVercel = process.env.VERCEL === "1";
+
+    if (isVercel) {
+      browser = await puppeteer.launch({
+        args: chromium.args,
+        executablePath: await chromium.executablePath(),
+        headless: chromium.headless
+      });
+    } else {
+      browser = await puppeteer.launch({
+        headless: true,
+        args: ["--no-sandbox", "--disable-setuid-sandbox"]
+      });
+    }
+
+    const page = await browser.newPage();
+    await page.setUserAgent(
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    );
+
+    await page.goto(url, {
+      waitUntil: "networkidle2",
+      timeout: 60000
+    });
+
+    const html = await page.content();
+    const $ = cheerio.load(html);
+    const jsonLdProduct = getJsonLdProduct($);
+
+    const offer = Array.isArray(jsonLdProduct?.offers)
+      ? jsonLdProduct.offers[0]
+      : jsonLdProduct?.offers;
+
+    const precioTexto =
+      offer?.price && parsePrice(String(offer.price)) > 0
+        ? String(offer.price)
+        : [
+            ".price",
+            '[class*="discount-price"]',
+            '[class*="sale-price"]',
+            '[data-testid*="price"]'
+          ]
+            .map((selector) => $(selector).first().text())
+            .find((text) => text && parsePrice(text) > 0) ||
+          "";
+
+    const precioOriginalTexto =
+      (Array.isArray(offer?.priceSpecification)
+        ? offer.priceSpecification
+            .map((item) => item?.price || item?.value)
+            .find((price) => parsePrice(price) > parsePrice(precioTexto))
+        : offer?.priceSpecification?.price ||
+          offer?.priceSpecification?.value) ||
+      $(".price-original").first().text() ||
+      $(".list-price").first().text() ||
+      $("del").first().text() ||
+      $("s").first().text() ||
+      "";
+
+    const precioActual = parsePrice(precioTexto);
+    const precioOriginal = parsePrice(precioOriginalTexto);
+    const moneda =
+      detectCurrency(offer?.priceCurrency || offer?.currency || precioTexto);
+
+    // Detectar promoción: si precio original > precio actual
+    const tienePromocion = precioOriginal > precioActual && precioActual > 0;
+
+    return {
+      precioUSD: moneda === "USD" ? precioActual : null,
+      precioCOP: moneda === "COP" ? precioActual : null,
+      precioOriginalUSD: moneda === "USD" ? precioOriginal : null,
+      precioOriginalCOP: moneda === "COP" ? precioOriginal : null,
+      moneda,
+      tienePromocion,
+      iherb_url: url
+    };
+  } finally {
+    if (browser) {
+      await browser.close();
+    }
+  }
+}
 
 export async function scrapeIHerbProduct(url) {
   let browser;

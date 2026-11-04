@@ -1,4 +1,4 @@
-import { scrapeIHerbProduct } from "../../../scraper/iherbScraper";
+import { scrapeIHerbProduct, scrapeIHerbPriceOnly } from "../../../scraper/iherbScraper";
 import { calcularPrecio, redondearAMil } from "../../../lib/pricing";
 import { createServerClient, getStoreSettings } from "../../../lib/supabase-server";
 
@@ -65,7 +65,7 @@ async function updateProductWithFallback(supabase, id, payload) {
 export async function POST(req) {
   try {
     const body = await req.json();
-    const { url } = body;
+    const { url, priceOnly } = body;
 
     if (!url || !url.includes("iherb")) {
       return Response.json(
@@ -81,9 +81,18 @@ export async function POST(req) {
     }
 
     const settings = await getStoreSettings();
-    const data = await scrapeIHerbProduct(formattedUrl);
+    const data = priceOnly
+      ? await scrapeIHerbPriceOnly(formattedUrl)
+      : await scrapeIHerbProduct(formattedUrl);
 
-    if ((!data.precioUSD && !data.precioCOP) || !data.nombre) {
+    if (!data.precioUSD && !data.precioCOP) {
+      return Response.json(
+        { error: "No se pudo extraer el precio. Verifica la URL." },
+        { status: 422 }
+      );
+    }
+
+    if (!priceOnly && !data.nombre) {
       return Response.json(
         { error: "No se pudo extraer el producto. Verifica la URL." },
         { status: 422 }
@@ -125,26 +134,6 @@ export async function POST(req) {
 
     const supabase = createServerClient();
 
-    const productData = {
-      nombre: data.nombre,
-      marca: data.marca,
-      imagen: data.imagen,
-      imagenes: data.imagenes || null,
-      imagenes_seleccionadas: data.imagenes || null,
-      precio_usd: pricing.precio_usd,
-      precio_cop: pricing.precio_cop || 0,
-      costo_real: pricing.costo_real || 0,
-      precio_final: pricing.precio_final,
-      utilidad: pricing.utilidad || 0,
-      tiene_promocion: pricing.tiene_promocion,
-      tamano: data.tamano || null,
-      sabores: data.sabores || null,
-      iherb_url: data.iherb_url || url
-    };
-    if (data.categoria) {
-      productData.categoria = data.categoria;
-    }
-
     const { data: existing } = await supabase
       .from("products")
       .select("id, pendiente_imagenes")
@@ -154,12 +143,63 @@ export async function POST(req) {
     let result;
 
     if (existing) {
-      // Si es una reimportación, mantener el estado pendiente_imagenes actual
-      productData.pendiente_imagenes = existing.pendiente_imagenes;
-      result = await updateProductWithFallback(supabase, existing.id, productData);
+      // Si es una reimportación y priceOnly=true, solo actualizar precios
+      if (priceOnly) {
+        const priceUpdateData = {
+          precio_usd: pricing.precio_usd,
+          precio_cop: pricing.precio_cop || 0,
+          costo_real: pricing.costo_real || 0,
+          precio_final: pricing.precio_final,
+          utilidad: pricing.utilidad || 0,
+          tiene_promocion: pricing.tiene_promocion
+        };
+        result = await updateProductWithFallback(supabase, existing.id, priceUpdateData);
+      } else {
+        // Reimportación completa: mantener el estado pendiente_imagenes actual
+        const productData = {
+          nombre: data.nombre,
+          marca: data.marca,
+          imagen: data.imagen,
+          imagenes: data.imagenes || null,
+          imagenes_seleccionadas: data.imagenes || null,
+          precio_usd: pricing.precio_usd,
+          precio_cop: pricing.precio_cop || 0,
+          costo_real: pricing.costo_real || 0,
+          precio_final: pricing.precio_final,
+          utilidad: pricing.utilidad || 0,
+          tiene_promocion: pricing.tiene_promocion,
+          tamano: data.tamano || null,
+          sabores: data.sabores || null,
+          iherb_url: data.iherb_url || url,
+          pendiente_imagenes: existing.pendiente_imagenes
+        };
+        if (data.categoria) {
+          productData.categoria = data.categoria;
+        }
+        result = await updateProductWithFallback(supabase, existing.id, productData);
+      }
     } else {
-      // Nuevo producto: marcar como pendiente de selección de imágenes
-      productData.pendiente_imagenes = true;
+      // Nuevo producto: siempre importar completo
+      const productData = {
+        nombre: data.nombre,
+        marca: data.marca,
+        imagen: data.imagen,
+        imagenes: data.imagenes || null,
+        imagenes_seleccionadas: data.imagenes || null,
+        precio_usd: pricing.precio_usd,
+        precio_cop: pricing.precio_cop || 0,
+        costo_real: pricing.costo_real || 0,
+        precio_final: pricing.precio_final,
+        utilidad: pricing.utilidad || 0,
+        tiene_promocion: pricing.tiene_promocion,
+        tamano: data.tamano || null,
+        sabores: data.sabores || null,
+        iherb_url: data.iherb_url || url,
+        pendiente_imagenes: true
+      };
+      if (data.categoria) {
+        productData.categoria = data.categoria;
+      }
       result = await insertProductWithFallback(supabase, productData);
     }
 
