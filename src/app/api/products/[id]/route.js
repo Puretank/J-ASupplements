@@ -1,4 +1,4 @@
-import { calcularPrecio, recalcularConPrecioFinal } from "../../../../lib/pricing";
+import { calcularPrecio, calcularPrecioCop } from "../../../../lib/pricing";
 import { createServerClient, getStoreSettings } from "../../../../lib/supabase-server";
 
 const MISSING_COLUMN_REGEX = /could not find the ['"]?([^'"]+)['"]? column|column ['"]?([^'"]+)['"]? does not exist/i;
@@ -52,12 +52,15 @@ export async function PATCH(req, { params }) {
     let updates = { ...body };
 
     if (body.precio_usd !== undefined || body.tiene_promocion !== undefined) {
-      const pricing = calcularPrecio(
-        body.precio_usd ?? current.precio_usd,
-        body.tiene_promocion ?? current.tiene_promocion,
-        body.trm ?? settings.trm,
-        body.ganancia ?? settings.ganancia
-      );
+      const precioUsd = body.precio_usd ?? current.precio_usd;
+      const tienePromocion = body.tiene_promocion ?? current.tiene_promocion;
+      const trm = body.trm ?? settings.trm;
+      const ganancia = body.ganancia ?? settings.ganancia;
+
+      const pricing = Number(precioUsd) > 0
+        ? calcularPrecio(precioUsd, tienePromocion, trm, ganancia)
+        : calcularPrecioCop(body.precio_cop ?? current.precio_cop, tienePromocion, ganancia);
+
       updates = { ...updates, ...pricing };
     } else if (body.precio_cop !== undefined) {
       // Al editar precio original, recalcular costo_real y utilidad

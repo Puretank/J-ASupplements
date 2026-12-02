@@ -32,6 +32,27 @@ const CATEGORY_MAP = {
   bar: "Barras"
 };
 
+async function launchBrowser() {
+  const isVercel = process.env.VERCEL === "1";
+
+  if (isVercel) {
+    return puppeteer.launch({
+      args: chromium.args,
+      executablePath: await chromium.executablePath(),
+      headless: chromium.headless
+    });
+  }
+
+  return puppeteer.launch({
+    headless: true,
+    args: ["--no-sandbox", "--disable-setuid-sandbox"]
+  });
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function getJsonLdProduct($) {
   const scripts = $('script[type="application/ld+json"]').toArray();
 
@@ -351,26 +372,17 @@ function extractFlavors($) {
   return flavors.size > 0 ? Array.from(flavors) : null;
 }
 
-export async function scrapeIHerbPriceOnly(url) {
-  let browser;
+export async function scrapeIHerbPriceOnly(url, browser = null) {
+  let shouldCloseBrowser = false;
+  let page = null;
 
   try {
-    const isVercel = process.env.VERCEL === "1";
-
-    if (isVercel) {
-      browser = await puppeteer.launch({
-        args: chromium.args,
-        executablePath: await chromium.executablePath(),
-        headless: chromium.headless
-      });
-    } else {
-      browser = await puppeteer.launch({
-        headless: true,
-        args: ["--no-sandbox", "--disable-setuid-sandbox"]
-      });
+    if (!browser) {
+      shouldCloseBrowser = true;
+      browser = await launchBrowser();
     }
 
-    const page = await browser.newPage();
+    page = await browser.newPage();
     await page.setUserAgent(
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     );
@@ -432,9 +444,76 @@ export async function scrapeIHerbPriceOnly(url) {
       iherb_url: url
     };
   } finally {
-    if (browser) {
-      await browser.close();
+    if (page) {
+      try {
+        await page.close();
+      } catch {}
     }
+    if (shouldCloseBrowser && browser) {
+      try {
+        await browser.close();
+      } catch {}
+    }
+  }
+}
+
+export async function scrapeIHerbPriceOnlyBatch(urls, { delayMs = 700, retries = 1 } = {}) {
+  const browser = await launchBrowser();
+  const results = [];
+
+  try {
+    for (const url of urls) {
+      let data = null;
+      let lastError = null;
+
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        let context = null;
+        try {
+          context = await browser.createIncognitoBrowserContext();
+        } catch {
+          context = browser;
+        }
+
+        try {
+          const result = await scrapeIHerbPriceOnly(url, context);
+          if (result.precioUSD || result.precioCOP) {
+            data = result;
+            break;
+          }
+          lastError = new Error("No se pudo extraer el precio");
+        } catch (error) {
+          lastError = error;
+        } finally {
+          if (context && context !== browser) {
+            try {
+              await context.close();
+            } catch {}
+          }
+        }
+
+        if (attempt < retries) {
+          await sleep(1500);
+        }
+      }
+
+      if (data) {
+        results.push({ success: true, data });
+      } else {
+        results.push({
+          success: false,
+          error: lastError?.message || "No se pudo extraer el precio",
+          url
+        });
+      }
+
+      await sleep(delayMs);
+    }
+
+    return results;
+  } finally {
+    try {
+      await browser.close();
+    } catch {}
   }
 }
 
@@ -442,20 +521,7 @@ export async function scrapeIHerbProduct(url) {
   let browser;
 
   try {
-    const isVercel = process.env.VERCEL === "1";
-
-    if (isVercel) {
-      browser = await puppeteer.launch({
-        args: chromium.args,
-        executablePath: await chromium.executablePath(),
-        headless: chromium.headless
-      });
-    } else {
-      browser = await puppeteer.launch({
-        headless: true,
-        args: ["--no-sandbox", "--disable-setuid-sandbox"]
-      });
-    }
+    browser = await launchBrowser();
 
     const page = await browser.newPage();
     await page.setUserAgent(

@@ -7,16 +7,16 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          50: "#f0fdf4",
-          100: "#dcfce7",
-          200: "#bbf7d0",
-          300: "#86efac",
-          400: "#4ade80",
-          500: "#22c55e",
-          600: "#16a34a",
-          700: "#15803d",
-          800: "#166534",
-          900: "#14532d"
+          50: "#fff5f7",
+          100: "#ffe0e6",
+          200: "#ffc2cf",
+          300: "#ff8fa3",
+          400: "#ff4d6d",
+          500: "#ff1744",
+          600: "#e60033",
+          700: "#c2002a",
+          800: "#9d0023",
+          900: "#7a001c"
         },
         surface: {
           900: "#0a0a0a",
@@ -31,7 +31,7 @@ module.exports = {
         display: ["Oswald", "system-ui", "sans-serif"]
       },
       boxShadow: {
-        glow: "0 0 20px rgba(34, 197, 94, 0.15)",
+        glow: "0 0 20px rgba(255, 23, 68, 0.35)",
         card: "0 4px 24px rgba(0, 0, 0, 0.4)"
       }
     }

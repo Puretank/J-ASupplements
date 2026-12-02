@@ -6,28 +6,50 @@ export function redondearAMil(valor) {
 }
 
 export function calcularPrecio(
-  precioInicial,
-  ganancia = GANANCIA_DEFAULT,
-  precioVenta
+  precioUsd,
+  tienePromocion,
+  trm,
+  ganancia = GANANCIA_DEFAULT
 ) {
-  const precio = Number(precioInicial) || 0;
-
-  // Siempre aplicar 20% de descuento
-  const costo_real = precio * (1 - DESCUENTO_PROVEEDOR);
-
-  // Precio final de venta
-  const precio_final = redondearAMil(
-    Number(precioVenta) || (costo_real + Number(ganancia))
-  );
-
-  // Ganancia real
-  const utilidad = precio_final - costo_real;
+  const precio_usd = Number(precioUsd) || 0;
+  const precio_cop = Math.round(precio_usd * (Number(trm) || 0));
+  const tiene_promocion = Boolean(tienePromocion);
+  const costo_real = tiene_promocion
+    ? precio_cop
+    : precio_cop * (1 - DESCUENTO_PROVEEDOR);
+  const precio_final = redondearAMil(costo_real + Number(ganancia));
+  const utilidad = Math.round(precio_final - costo_real);
 
   return {
-    precio_inicial: Math.round(precio),
-    costo_real: Math.round(costo_real),
+    precio_usd: Math.round(precio_usd * 100) / 100,
+    precio_cop,
+    costo_real,
     precio_final,
-    utilidad: Math.round(utilidad),
+    utilidad,
+    tiene_promocion
+  };
+}
+
+export function calcularPrecioCop(
+  precioCop,
+  tienePromocion,
+  ganancia = GANANCIA_DEFAULT
+) {
+  const precio_cop = Math.round(Number(precioCop) || 0);
+  const tiene_promocion = Boolean(tienePromocion);
+  const costo_real = tiene_promocion
+    ? precio_cop
+    : precio_cop * (1 - DESCUENTO_PROVEEDOR);
+  const precio_final = redondearAMil(costo_real + Number(ganancia));
+  const utilidad = Math.round(precio_final - costo_real);
+
+  return {
+    precio_usd: 0,
+    precio_cop,
+    costo_real,
+    precio_final,
+    utilidad,
+    tiene_promocion
   };
 }
 

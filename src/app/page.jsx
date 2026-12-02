@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useCart } from "../context/CartContext";
 import ProductCard from "../components/products/ProductCard";
-import { MessageCircle, User, Search } from "lucide-react";
+import { MessageCircle, User, Search, Gift } from "lucide-react";
 import ScrollReveal from "../components/ui/ScrollReveal";
 
 const CATEGORIAS = [
@@ -101,13 +101,17 @@ export default function Home() {
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
             <div className="max-w-2xl">
               <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-brand-400">
-                Productos Importados
+                Edición Navidad • Productos Importados
               </p>
               <h1 className="font-display text-4xl font-bold leading-tight text-white sm:text-6xl">
                 SUPLEMENTOS
                 <br />
-                <span className="text-brand-400">PREMIUM</span>
+                <span className="text-brand-400">DE NAVIDAD</span>
               </h1>
+              <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-brand-500/30 bg-brand-500/10 px-4 py-1.5 text-sm font-semibold text-brand-300">
+                <Gift className="h-4 w-4" />
+                Regalos fitness y ofertas por temporada
+              </div>
               <p className="mt-4 text-lg text-gray-400">
                 Proteínas, creatina, vitaminas y más. Calidad internacional
                 con entrega en Colombia.

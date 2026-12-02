@@ -201,6 +201,9 @@ export default function AdminProductsPage() {
     setReimporting(true);
     setReimportProgress({ current: 0, total: productsWithUrls.length });
 
+    let updatedCount = 0;
+    let failedCount = 0;
+
     for (let i = 0; i < productsWithUrls.length; i++) {
       const product = productsWithUrls[i];
       setReimportProgress({ current: i + 1, total: productsWithUrls.length });
@@ -212,14 +215,26 @@ export default function AdminProductsPage() {
           body: JSON.stringify({ url: product.iherb_url, priceOnly: true })
         });
         const data = await res.json();
+
+        if (data.error) {
+          failedCount++;
+          console.error(`Error reimportando ${product.iherb_url}:`, data.error);
+        } else {
+          updatedCount++;
+        }
       } catch (e) {
-        console.error(`Error reimporting product ${product.id}:`, e);
+        failedCount++;
+        console.error(`Error reimportando ${product.iherb_url}:`, e);
       }
     }
 
     await loadProducts();
     setReimporting(false);
     setReimportProgress({ current: 0, total: 0 });
+
+    if (failedCount > 0) {
+      alert(`Reimportación finalizada: ${updatedCount} productos actualizados, ${failedCount} no se pudieron actualizar. Revisa la consola para más detalles.`);
+    }
   }
 
   async function reimportSelectedProducts() {
@@ -234,6 +249,9 @@ export default function AdminProductsPage() {
     setReimporting(true);
     setReimportProgress({ current: 0, total: selectedProductsList.length });
 
+    let updatedCount = 0;
+    let failedCount = 0;
+
     for (let i = 0; i < selectedProductsList.length; i++) {
       const product = selectedProductsList[i];
       setReimportProgress({ current: i + 1, total: selectedProductsList.length });
@@ -245,8 +263,16 @@ export default function AdminProductsPage() {
           body: JSON.stringify({ url: product.iherb_url, priceOnly: true })
         });
         const data = await res.json();
+
+        if (data.error) {
+          failedCount++;
+          console.error(`Error reimportando ${product.iherb_url}:`, data.error);
+        } else {
+          updatedCount++;
+        }
       } catch (e) {
-        console.error(`Error reimporting product ${product.id}:`, e);
+        failedCount++;
+        console.error(`Error reimportando ${product.iherb_url}:`, e);
       }
     }
 
@@ -254,6 +280,10 @@ export default function AdminProductsPage() {
     setSelectedProducts(new Set());
     setReimporting(false);
     setReimportProgress({ current: 0, total: 0 });
+
+    if (failedCount > 0) {
+      alert(`Reimportación finalizada: ${updatedCount} productos actualizados, ${failedCount} no se pudieron actualizar. Revisa la consola para más detalles.`);
+    }
   }
 
   function toggleProductSelection(id) {

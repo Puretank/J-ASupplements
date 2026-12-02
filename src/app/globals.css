@@ -29,8 +29,21 @@
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #22c55e;
+    background: #ff1744;
   }
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+  }
+  100% {
+    transform: translateY(110vh) rotate(360deg);
+  }
+}
+
+.animate-snowfall {
+  animation: snowfall linear infinite;
 }
 
 @layer components {

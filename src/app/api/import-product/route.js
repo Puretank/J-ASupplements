@@ -1,5 +1,5 @@
 import { scrapeIHerbProduct, scrapeIHerbPriceOnly } from "../../../scraper/iherbScraper";
-import { calcularPrecio, redondearAMil } from "../../../lib/pricing";
+import { calcularPrecio, calcularPrecioCop } from "../../../lib/pricing";
 import { createServerClient, getStoreSettings } from "../../../lib/supabase-server";
 
 const MISSING_COLUMN_REGEX = /could not find the ['"]?([^'"]+)['"]? column|column ['"]?([^'"]+)['"]? does not exist/i;
@@ -101,23 +101,11 @@ export async function POST(req) {
 
     let pricing;
     if (data.moneda === "COP") {
-      // Precio ya en COP: restar 20% si NO tiene promoción
-      const precio_cop = Math.round(data.precioCOP);
-      let costo_real = precio_cop;
-      if (!data.tienePromocion) {
-        costo_real = precio_cop * 0.8; // Restar 20%
-      }
-      const precio_final = redondearAMil(costo_real + settings.ganancia);
-      const utilidad = Math.round(precio_final - costo_real);
-
-      pricing = {
-        precio_usd: 0,
-        precio_cop,
-        costo_real,
-        precio_final,
-        utilidad,
-        tiene_promocion: Boolean(data.tienePromocion)
-      };
+      pricing = calcularPrecioCop(
+        data.precioCOP,
+        data.tienePromocion,
+        settings.ganancia
+      );
     } else {
       // Si está en USD, aplicar conversión normal
       const usdPricing = calcularPrecio(
@@ -179,6 +167,13 @@ export async function POST(req) {
         result = await updateProductWithFallback(supabase, existing.id, productData);
       }
     } else {
+      if (priceOnly) {
+        return Response.json(
+          { error: "Producto no encontrado para actualizar precio", url: data.iherb_url || url },
+          { status: 404 }
+        );
+      }
+
       // Nuevo producto: siempre importar completo
       const productData = {
         nombre: data.nombre,
